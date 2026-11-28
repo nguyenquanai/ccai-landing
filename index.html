@@ -713,6 +713,8 @@ ul { list-style: none; }
 .order-form textarea:focus { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 3px rgba(232,93,38,0.15); }
 .field-warn { font-size: var(--fs-small); color: var(--c-warning); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
 .form-note { font-size: var(--fs-small); color: var(--c-ink-soft); margin-top: var(--space-sm); text-align: center; }
+.field-warn[hidden] { display: none; }
+
 .form-success { display: none; margin-top: var(--space-md); }
 .payment-box { background: var(--c-surface); border: 2px solid var(--c-trust); border-radius: var(--radius-lg); overflow: hidden; }
 .payment-header { display: flex; align-items: center; gap: 12px; padding: var(--space-md); background: #E1F5EE; }
@@ -1546,6 +1548,8 @@ img:hover {
   <div class="om-modal" id="orderModalCard" role="dialog" aria-modal="true" aria-label="Đặt mua ebook">
     <button type="button" class="om-close" id="orderModalClose" aria-label="Đóng">×</button>
 
+    <p id="omStatus" class="field-warn" role="status" hidden></p>
+
     <!-- BƯỚC 1: Chọn gói & điền thông tin -->
     <div class="om-step active" id="omStep1">
       <div class="section-head">
@@ -1597,6 +1601,7 @@ img:hover {
       <div class="om-review-row"><span class="om-review-label">Email</span><span class="om-review-value" id="omReviewEmail">—</span></div>
       <div class="om-review-row"><span class="om-review-label">Số điện thoại</span><span class="om-review-value" id="omReviewPhone">—</span></div>
       <div class="om-review-row"><span class="om-review-label">Số tiền</span><span class="om-review-value" style="color:var(--c-accent);font-size:18px;" id="omReviewAmount">—</span></div>
+      <p id="omReviewOffer" class="form-note" hidden></p>
       <div class="field-warn" style="margin-top:12px;">⚠️ Quyền đọc được cấp theo email này — vui lòng kiểm tra kỹ trước khi xác nhận.</div>
       <div class="om-review-actions">
         <button type="button" class="btn btn--outline btn--block" id="omBackBtn">← Sửa lại</button>
@@ -1617,8 +1622,7 @@ img:hover {
           </div>
           <div class="payment-body" id="paymentBodyBlock">
             <div class="payment-qr">
-              <img id="qrDynamic" src="" alt="QR thanh toán MB Bank" width="240" height="240">
-              <noscript><img src="assets/qr-mbbank.jpg" alt="QR MB Bank" width="240"></noscript>
+              <img id="qrDynamic" alt="QR thanh toán MB Bank" width="240" height="240">
             </div>
             <div class="payment-info">
               <div class="payment-row"><span class="payment-label">Ngân hàng</span><span class="payment-value">MB Bank</span></div>
@@ -1632,7 +1636,8 @@ img:hover {
             </div>
           </div>
           <div class="payment-notes">
-            <p id="paymentCKNote">📋 <strong>Nội dung chuyển khoản gợi ý:</strong> <code id="payContentCopy">CCAI...</code> <button type="button" class="copy-btn" id="copyBtn" title="Copy nội dung CK">Sao chép</button></p>
+            <p id="paymentExpiry" hidden></p>
+            <p id="paymentCKNote">📋 <strong>Nội dung chuyển khoản:</strong> <code id="payContentCopy">CCAI...</code> <button type="button" class="copy-btn" id="copyBtn" title="Copy nội dung CK">Sao chép</button></p>
             <p id="paymentTimingNote">⏱️ Quyền đọc Heyzine được cấp trong vòng <strong>24 giờ làm việc</strong> sau khi xác nhận thanh toán.</p>
             <p>📧 Quyền đọc gửi qua email: <strong id="payEmail">—</strong></p>
             <div style="margin-top:12px;font-size:13px;color:var(--c-ink-soft);line-height:1.8">
@@ -1799,12 +1804,16 @@ document.querySelectorAll('[data-pkg], a[href="#dat-mua"]').forEach(function (el
 // 4b. Quản lý mở/đóng modal đặt mua + chuyển bước
 var omOverlay = document.getElementById('orderModalOverlay');
 function openOrderModal() {
+  clearOrderReview();
+  showOrderStatus('');
   omGoToStep(1);
   omOverlay.classList.add('open');
   document.body.style.overflow = 'hidden';
   if (typeof stickyCta !== 'undefined' && stickyCta) stickyCta.classList.remove('show');
 }
 function closeOrderModal() {
+  if (orderSubmitBtn.disabled || orderConfirmBtn.disabled) return;
+  clearOrderReview();
   omOverlay.classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -1839,21 +1848,66 @@ var SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwwQm4fftbg0WXXCnr
 
 var form = document.getElementById('orderForm');
 
-// Map gói → số tiền (dùng chung cho cả màn xác nhận Bước 2 và tạo QR Bước 3)
-var priceMap = {
-  'Tập 1 Heyzine — 119.000đ': { amount: 119000, short: 'Tap1', display: '119.000đ' },
-  'Tập 2 Heyzine — 179.000đ': { amount: 179000, short: 'Tap2', display: '179.000đ' },
-  'Tập 3 Heyzine — 219.000đ': { amount: 219000, short: 'Tap3', display: '219.000đ' },
-  'Combo 3 tập Heyzine — 399.000đ': { amount: 399000, short: 'Combo3', display: '399.000đ' },
-  'Bản đầy đủ Heyzine — 519.000đ': { amount: 519000, short: 'Full', display: '519.000đ' }
-};
+var orderSubmitBtn = form.querySelector('button[type="submit"]');
+var orderConfirmBtn = document.getElementById('omConfirmBtn');
+var orderBackBtn = document.getElementById('omBackBtn');
+var paymentExpiry = document.getElementById('paymentExpiry');
+var qrImg = document.getElementById('qrDynamic');
+var pendingOrderData = null;
+var pendingQuote = null;
+var orderExpiryTimer;
 
+function showOrderStatus(message) {
+  var status = document.getElementById('omStatus');
+  status.textContent = message;
+  status.hidden = !message;
+}
 
-var pendingOrderData = null; // Lưu tạm dữ liệu form giữa Bước 1 (điền) và Bước 2 (xác nhận)
+function clearOrderReview() {
+  pendingOrderData = null;
+  pendingQuote = null;
+  clearTimeout(orderExpiryTimer);
+  paymentExpiry.hidden = true;
+  qrImg.onerror = null;
+  qrImg.removeAttribute('src');
+}
 
-// BƯỚC 1 → 2: Validate + hiện màn xác nhận (CHƯA gửi đi đâu cả)
-form.addEventListener('submit', function (e) {
+function stopPayment(message) {
+  clearOrderReview();
+  showOrderStatus(message + ' Vui lòng kiểm tra lại thông tin và giá.');
+  omGoToStep(1);
+}
+
+function isFutureExpiry(expires) {
+  return Number.isSafeInteger(expires) && expires > Date.now() && expires <= 8640000000000000;
+}
+
+function watchOrderExpiry(expires, message) {
+  clearTimeout(orderExpiryTimer);
+  orderExpiryTimer = setTimeout(function () {
+    if (isFutureExpiry(expires)) {
+      watchOrderExpiry(expires, message);
+    } else {
+      stopPayment(message);
+    }
+  }, Math.min(Math.max(expires - Date.now(), 0), 2147483647));
+}
+
+function readOrderJSON(response) {
+  if (!response.ok) throw new Error('Yêu cầu không thành công');
+  return response.json();
+}
+
+function isValidPaidResponse(response, id) {
+  return response && response.version === 1 && response.result === 'success'
+    && typeof id === 'string' && /^OD[A-Za-z0-9_-]+$/.test(id)
+    && Number.isSafeInteger(response.amount) && response.amount > 0
+    && isFutureExpiry(response.expires);
+}
+
+form.addEventListener('submit', async function (e) {
   e.preventDefault();
+  if (orderSubmitBtn.disabled || orderConfirmBtn.disabled) return;
 
   var email = form.email.value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -1862,139 +1916,130 @@ form.addEventListener('submit', function (e) {
     return;
   }
 
-  var pkg = (form.querySelector('input[name="package"]:checked') || {}).value || '';
-  var info = priceMap[pkg] || { amount: 0, short: 'Ebook', display: pkg };
-  // ✨ Nếu gói đang có khuyến mãi còn hiệu lực → dùng giá KM cho màn xác nhận
-  if (window.CCAI_PROMOS && window.CCAI_PROMOS[pkg]) {
-    info = Object.assign({}, info, {
-      amount: window.CCAI_PROMOS[pkg].salePrice,
-      display: formatVND(window.CCAI_PROMOS[pkg].salePrice)
-    });
-  }
-
-  pendingOrderData = {
-    package: pkg,
+  clearOrderReview();
+  var data = {
+    package: form.querySelector('input[name="package"]:checked').value,
     fullname: form.fullname.value.trim(),
     email: email,
     phone: form.phone.value.trim(),
     note: form.note.value.trim(),
-    time: new Date().toLocaleString('vi-VN'),
     source: getTrackedSource()
   };
+  var params = new URLSearchParams({ action: 'check_gift', email: email, package: data.package });
+  orderSubmitBtn.disabled = true;
+  showOrderStatus('Đang kiểm tra giá và ưu đãi…');
 
-  // Điền màn xác nhận Bước 2
-  document.getElementById('omReviewPkg').textContent = pkg.split('—')[0].trim();
-  document.getElementById('omReviewName').textContent = pendingOrderData.fullname;
-  document.getElementById('omReviewEmail').textContent = pendingOrderData.email;
-  document.getElementById('omReviewPhone').textContent = pendingOrderData.phone;
-  document.getElementById('omReviewAmount').textContent = info.display;
+  try {
+    var gift = await fetch(SHEET_ENDPOINT + '?' + params, { cache: 'no-store' })
+      .then(readOrderJSON)
+      .catch(function () { return null; });
+    var isGift = gift && gift.isGift;
+    if (!isGift) {
+      params.set('action', 'paid_quote');
+      var quote = await fetch(SHEET_ENDPOINT + '?' + params, { cache: 'no-store' }).then(readOrderJSON);
+      if (!isValidPaidResponse(quote, quote && quote.quoteId)
+        || !['personal', 'general', 'base'].includes(quote.kind)) {
+        stopPayment('Báo giá không hợp lệ hoặc đã hết hạn.');
+        return;
+      }
+      pendingQuote = quote;
+      watchOrderExpiry(quote.expires, 'Báo giá đã hết hạn.');
+    }
 
-  omGoToStep(2);
+    pendingOrderData = data;
+    document.getElementById('omReviewPkg').textContent = data.package.split('—')[0].trim();
+    document.getElementById('omReviewName').textContent = data.fullname;
+    document.getElementById('omReviewEmail').textContent = data.email;
+    document.getElementById('omReviewPhone').textContent = data.phone;
+    document.getElementById('omReviewAmount').textContent = isGift ? 'Miễn phí' : formatVND(pendingQuote.amount);
+    var offer = document.getElementById('omReviewOffer');
+    offer.textContent = !isGift && pendingQuote.kind === 'personal' ? 'Ưu đãi cá nhân đã được áp dụng.' : '';
+    offer.hidden = !offer.textContent;
+    showOrderStatus('');
+    omGoToStep(2);
+  } catch (error) {
+    stopPayment('Chưa lấy được báo giá.');
+  } finally {
+    orderSubmitBtn.disabled = false;
+  }
 });
 
-// Bước 2 → quay lại Bước 1 để sửa
-document.getElementById('omBackBtn').addEventListener('click', function () {
+orderBackBtn.addEventListener('click', function () {
+  clearOrderReview();
   omGoToStep(1);
 });
 
-// BƯỚC 2 → 3: Khách xác nhận đúng → gửi thật + tạo QR + hiện thành công
-document.getElementById('omConfirmBtn').addEventListener('click', function () {
-  if (!pendingOrderData) return;
+orderConfirmBtn.addEventListener('click', function () {
+  if (!pendingOrderData || orderConfirmBtn.disabled) return;
   var data = pendingOrderData;
-  var confirmBtn = this;
-  var originalText = confirmBtn.textContent;
-  confirmBtn.disabled = true;
-  confirmBtn.textContent = 'Đang kiểm tra...';
+  var quote = pendingQuote;
+  var originalText = orderConfirmBtn.textContent;
+  orderConfirmBtn.disabled = true;
 
-  if (SHEET_ENDPOINT.indexOf('PASTE_') === 0) {
-    alert('⚠️ Chưa cấu hình link Google Sheet. Vui lòng dán SHEET_ENDPOINT trong code trước khi chạy thật.');
-    confirmBtn.disabled = false;
-    confirmBtn.textContent = originalText;
+  if (!quote) {
+    orderBackBtn.disabled = true;
+    submitAsGift(Object.assign({ time: new Date().toLocaleString('vi-VN') }, data), orderConfirmBtn, originalText);
     return;
   }
-
-  // ✨ v12: Kiểm tra xem đây có phải đơn được TẶNG MIỄN PHÍ không (GET riêng, đọc được response, KHÔNG ảnh hưởng luồng thanh toán bên dưới)
-  var checkUrl = SHEET_ENDPOINT + '?action=check_gift&email=' + encodeURIComponent(data.email) + '&package=' + encodeURIComponent(data.package);
-  fetch(checkUrl)
-    .then(function (r) { return r.json(); })
-    .catch(function () { return { isGift: false }; }) // lỗi mạng khi kiểm tra → coi như không phải quà tặng, chạy luồng thường (an toàn)
-    .then(function (checkResult) {
-      if (checkResult && checkResult.isGift) {
-        submitAsGift(data, confirmBtn, originalText);
-      } else {
-        submitAsPaidOrder(data, confirmBtn, originalText);
-      }
-    });
+  submitAsPaidOrder(data, quote, originalText);
 });
 
-// ============================================================
-// Luồng THANH TOÁN BÌNH THƯỜNG — giữ nguyên 100% logic cũ, không đổi gì
-// ============================================================
-function submitAsPaidOrder(data, confirmBtn, originalText) {
-  confirmBtn.textContent = 'Đang gửi...';
-  // Đảm bảo khối QR/CK hiện lại đầy đủ (phòng trường hợp trước đó có 1 đơn tặng đã ẩn nó đi)
-  document.getElementById('paymentBodyBlock').style.display = '';
-  document.getElementById('paymentCKNote').style.display = '';
-  document.getElementById('omSubtitle').textContent = 'Quét mã QR bên dưới để thanh toán ngay';
+async function submitAsPaidOrder(data, quote, originalText) {
+  orderConfirmBtn.textContent = 'Đang tạo đơn…';
+  orderBackBtn.disabled = true;
+  clearTimeout(orderExpiryTimer);
 
-  // Gửi tới Apps Script (no-cors: Apps Script không trả CORS header, nên không đọc được response — coi như thành công nếu không lỗi mạng)
-  fetch(SHEET_ENDPOINT, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(data)
-  })
-  .then(function () {
-    var pkg = data.package;
-    var name = data.fullname.trim();
-    var email = data.email;
-    var info = priceMap[pkg] || { amount: 0, short: 'Ebook', display: pkg };
-    // ✨ Nếu gói đang có khuyến mãi còn hiệu lực → QR + số tiền dùng giá KM (đảm bảo khớp SePay đối soát)
-    if (window.CCAI_PROMOS && window.CCAI_PROMOS[pkg]) {
-      info = Object.assign({}, info, {
-        amount: window.CCAI_PROMOS[pkg].salePrice,
-        display: formatVND(window.CCAI_PROMOS[pkg].salePrice)
-      });
+  try {
+    if (!isFutureExpiry(quote.expires)) {
+      stopPayment('Báo giá đã hết hạn.');
+      return;
     }
 
-    // Bỏ dấu tiếng Việt để nội dung CK hiện đúng tên
-    function removeDiacritics(str) {
-      return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-               .replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    var order = await fetch(SHEET_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action: 'create_paid_order', quoteId: quote.quoteId }, data))
+    }).then(readOrderJSON);
+
+    if (!isValidPaidResponse(order, order && order.orderId) || !isFutureExpiry(quote.expires)
+      || order.amount !== quote.amount || order.transferContent !== 'CCAI ' + order.orderId) {
+      stopPayment('Giá đã thay đổi hoặc đơn hàng không còn hợp lệ.');
+      return;
     }
-    var cleanName = removeDiacritics(name).toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
-    var cleanPhone = data.phone.replace(/[^0-9]/g, '');
-    var transferContent = 'CCAI ' + info.short + ' ' + cleanName + ' ' + cleanPhone;
 
-    // Tạo QR động qua VietQR API
-    var qrUrl = 'https://img.vietqr.io/image/MB-0904667411-compact2.png'
-      + '?amount=' + info.amount
-      + '&addInfo=' + encodeURIComponent(transferContent)
-      + '&accountName=' + encodeURIComponent('NGUYEN VAN QUAN');
-    var qrImg = document.getElementById('qrDynamic');
-    qrImg.src = qrUrl;
-    qrImg.onerror = function() { qrImg.src = 'assets/qr-mbbank.jpg'; };
+    document.getElementById('paymentBodyBlock').style.display = '';
+    document.getElementById('paymentCKNote').style.display = '';
+    document.getElementById('omThankYou').textContent = 'Đã tạo đơn ' + order.orderId;
+    document.getElementById('omSubtitle').textContent = 'Quét mã QR bên dưới để thanh toán';
+    document.getElementById('payAmount').textContent = formatVND(order.amount);
+    document.getElementById('payContent').textContent = order.transferContent;
+    document.getElementById('payContentCopy').textContent = order.transferContent;
+    document.getElementById('payEmail').textContent = data.email;
+    paymentExpiry.textContent = 'Hạn thanh toán đến '
+      + new Date(order.expires).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) + ' (giờ Việt Nam).';
+    paymentExpiry.hidden = false;
 
-    // Điền thông tin thanh toán + lời cảm ơn kèm tên khách
-    document.getElementById('omThankYou').textContent = 'Đăng ký thành công! Cảm ơn ' + name;
-    document.getElementById('payAmount').textContent = info.display;
-    document.getElementById('payContent').textContent = transferContent;
-    document.getElementById('payContentCopy').textContent = transferContent;
-    document.getElementById('payEmail').textContent = email;
-
+    var qrParams = new URLSearchParams({
+      amount: order.amount,
+      addInfo: order.transferContent,
+      accountName: 'NGUYEN VAN QUAN'
+    });
+    qrImg.onerror = function () {
+      stopPayment('Không tải được mã QR của đơn ' + order.orderId + '.');
+    };
+    qrImg.src = 'https://img.vietqr.io/image/MB-0904667411-compact2.png?' + qrParams;
     omGoToStep(3);
+    watchOrderExpiry(order.expires, 'Đơn ' + order.orderId + ' đã hết hạn thanh toán.');
 
-    // Bắn event chuyển đổi cho pixel (nếu đã cài)
     if (typeof fbq === 'function') { fbq('track', 'Lead'); }
-    if (typeof gtag === 'function') { gtag('event', 'generate_lead', { package: data.package, value: info.amount }); }
-  })
-  .catch(function () {
-    alert('Có lỗi khi gửi đơn. Vui lòng thử lại hoặc liên hệ Zalo/email của tác giả.');
-  })
-  .finally(function () {
-    confirmBtn.disabled = false;
-    confirmBtn.textContent = originalText;
-  });
+    if (typeof gtag === 'function') { gtag('event', 'generate_lead', { package: data.package, value: order.amount }); }
+  } catch (error) {
+    stopPayment('Chưa xác nhận được đơn hàng.');
+  } finally {
+    orderConfirmBtn.disabled = false;
+    orderConfirmBtn.textContent = originalText;
+    orderBackBtn.disabled = false;
+  }
 }
 
 // ============================================================
@@ -2028,6 +2073,7 @@ function submitAsGift(data, confirmBtn, originalText) {
   .finally(function () {
     confirmBtn.disabled = false;
     confirmBtn.textContent = originalText;
+    orderBackBtn.disabled = false;
   });
 }
 
