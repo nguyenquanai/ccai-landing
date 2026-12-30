@@ -1925,7 +1925,7 @@ form.addEventListener('submit', async function (e) {
     note: form.note.value.trim(),
     source: getTrackedSource()
   };
-  var params = new URLSearchParams({ action: 'check_gift', email: email, package: data.package });
+  var params = new URLSearchParams({ action: 'check_gift', email: email, phone: data.phone, package: data.package });
   orderSubmitBtn.disabled = true;
   showOrderStatus('Đang kiểm tra giá và ưu đãi…');
 
@@ -1936,6 +1936,7 @@ form.addEventListener('submit', async function (e) {
     var isGift = gift && gift.isGift;
     if (!isGift) {
       params.set('action', 'paid_quote');
+      params.delete('phone');
       var quote = await fetch(SHEET_ENDPOINT + '?' + params, { cache: 'no-store' }).then(readOrderJSON);
       if (!isValidPaidResponse(quote, quote && quote.quoteId)
         || !['personal', 'general', 'base'].includes(quote.kind)) {

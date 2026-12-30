@@ -73,3 +73,5 @@ EB Garamond + Caladea (riêng logo 2 dòng). Nhiều khoảng trắng, card gọ
 - Giá trong câu chữ, thanh mua mobile và mức tiết kiệm Combo lấy theo tab Khuyến mãi qua `updatePriceText` (thuộc tính `data-price`, `data-combo-old`, `data-combo-saving`); khi thêm giá mới vào trang phải dùng các thuộc tính này, không ghi cứng. Kiểm tra: `node scripts/check-prices-browser.cjs`.
 
 - Khung chat FAQ đọc câu hỏi từ `assets/faq-data.js` (nguồn gốc: tab FAQ_Bot), không gọi Apps Script và không ghi lại câu hỏi của khách. Sửa câu trả lời thì sửa file này; giá dùng ký hiệu như `{combo}`, không ghi cứng. Kiểm tra: `node scripts/check-faq-browser.cjs`.
+
+- Tặng miễn phí cho bạn bè: chỉ hợp lệ khi khớp cả email, số điện thoại, gói và cột "Duyệt tặng" là "Tặng". Trang gửi `phone` trong yêu cầu `check_gift` và `claim_gift`; bỏ trường này thì không ai được tặng. Kiểm tra: `node scripts/check-paid-order-browser.cjs`.

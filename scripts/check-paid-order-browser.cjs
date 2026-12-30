@@ -46,6 +46,7 @@ async function run() {
           };
         }
       } else if (url.searchParams.get('action') === 'check_gift') {
+        assert.equal(url.searchParams.get('phone'), '0901234567');
         calls.gifts.push(url.searchParams);
         body = { isGift: !!scenario.gift };
       } else if (url.searchParams.get('action') === 'paid_quote') {
