@@ -28,3 +28,12 @@ Hàm `taoBieuDoTruyCap` nằm cuối `Ma.gs`. Sau khi bảng có dữ liệu, l�
 ## Trạng thái xác minh
 
 Chủ website đã xác nhận cập nhật Apps Script và kiểm tra biểu đồ rộng 450 px hoạt động. Codex đã kiểm tra cú pháp và 6 bài kiểm tra mô phỏng bộ đếm; chưa trực tiếp đọc Sheet thật do hạn chế truy cập mạng. File này lưu lại mã được cung cấp trong phiên làm việc, không phải bản xuất trực tiếp từ deployment Google hiện tại. Git push không tự triển khai Apps Script; lần sửa backend tiếp theo vẫn phải cập nhật deployment hiện có thủ công.
+
+## Tặng miễn phí cho bạn bè (CCAI Webhook phiên bản 20, 31/12/2026)
+
+- Người điền Google Form được `onGiftFormSubmit` chép sang tab `Tặng miễn phí` với `Không tặng` / `Chưa dùng`. Hàm chạy bằng trình kích hoạt "Từ bảng tính – Đang gửi biểu mẫu", dùng mã đang lưu trong editor.
+- Chỉ được tặng khi khớp email, số điện thoại, gói, cột `Duyệt tặng` là `Tặng` và `Trạng thái` chưa phải `Đã dùng`.
+- Cột được tìm theo tên tiêu đề: đổi thứ tự được, không đổi tên. Không đổi tên câu hỏi trong form.
+- Kiểm tra: `node --test tests/gifts.cjs`.
+
+**Không chép đè `Ma.gs` này lên bản đang chạy.** Phần tặng sách đã khớp phiên bản 20, nhưng bản đang chạy còn phần báo giá và đối soát thanh toán (`PersonalOffers.gs` và các nhánh gọi nó trong `Mã.gs`) chưa có trong repo. Khi sửa, sửa trên bản đang chạy rồi cập nhật lại repo.

@@ -61,7 +61,8 @@ function doGet(e) {
         e.parameter.action === 'check_gift') {
       var isGift = checkFreeGift(
         e.parameter.email,
-        e.parameter.package
+        e.parameter.package,
+        e.parameter.phone
       );
 
       return ContentService
@@ -695,36 +696,75 @@ function getGiftSheet() {
     sheet = ss.insertSheet('Tặng miễn phí');
 
     sheet.appendRow([
+      'STT',
+      'Tên khách hàng',
       'Email',
-      'Tên (tham khảo)',
+      'Số điện thoại',
       'Gói được tặng',
+      'Duyệt tặng',
       'Trạng thái',
       'Ngày tặng',
       'Ghi chú'
     ]);
 
-    sheet.getRange(1, 1, 1, 6).setFontWeight('bold');
+    sheet.getRange(1, 1, 1, 9).setFontWeight('bold');
   }
 
   return sheet;
 }
 
-function checkFreeGift(email, pkg) {
+// Tìm vị trí cột theo tên tiêu đề, để đổi thứ tự cột không làm hỏng luồng tặng.
+function giftCols_(headers) {
+  var names = headers.map(function (h) { return String(h || '').trim(); });
+
+  function at(name) {
+    var idx = names.indexOf(name);
+    if (idx === -1) throw new Error('Tab Tặng miễn phí thiếu cột: ' + name);
+    return idx;
+  }
+
+  return {
+    email: at('Email'),
+    phone: at('Số điện thoại'),
+    pkg: at('Gói được tặng'),
+    approve: at('Duyệt tặng'),
+    status: at('Trạng thái'),
+    date: at('Ngày tặng')
+  };
+}
+
+// Chuẩn hóa số điện thoại để 0912…, +84 912… và 84.912… được coi là một số.
+function giftPhone_(value) {
+  var digits = String(value || '')
+    .replace(/\D/g, '')
+    .replace(/^0+/, '')
+    .replace(/^84(?=0?\d{9}$)/, '')
+    .replace(/^0+/, '');
+  return digits.length >= 8 ? digits : '';
+}
+
+function checkFreeGift(email, pkg, phone) {
   var sheet = getGiftSheet();
   var data = sheet.getDataRange().getValues();
+  var c = giftCols_(data[0]);
 
   var emailNorm = String(email || '').trim().toLowerCase();
   var pkgNorm = String(pkg || '').trim();
 
-  if (!emailNorm || !pkgNorm) return false;
+  var phoneNorm = giftPhone_(phone);
+
+  if (!emailNorm || !pkgNorm || !phoneNorm) return false;
 
   for (var i = 1; i < data.length; i++) {
-    var rowEmail = String(data[i][0] || '').trim().toLowerCase();
-    var rowPkg = String(data[i][2] || '').trim();
-    var status = String(data[i][3] || '').trim();
+    var rowEmail = String(data[i][c.email] || '').trim().toLowerCase();
+    var rowPkg = String(data[i][c.pkg] || '').trim();
+    var status = String(data[i][c.status] || '').trim();
+    var approve = String(data[i][c.approve] || '').trim();
 
     if (
+      approve === 'Tặng' &&
       rowEmail === emailNorm
+      && giftPhone_(data[i][c.phone]) === phoneNorm
       && rowPkg === pkgNorm
       && status !== 'Đã dùng'
     ) {
@@ -738,19 +778,26 @@ function checkFreeGift(email, pkg) {
 function claimFreeGift(data) {
   var giftSheet = getGiftSheet();
   var gdata = giftSheet.getDataRange().getValues();
+  var g = giftCols_(gdata[0]);
 
   var emailNorm = String(data.email || '').trim().toLowerCase();
   var pkgNorm = String(data.package || '').trim();
 
+  var phoneNorm = giftPhone_(data.phone);
+  if (!phoneNorm) return { result: 'not_eligible' };
+
   var giftRowIndex = -1;
 
   for (var i = 1; i < gdata.length; i++) {
-    var rowEmail = String(gdata[i][0] || '').trim().toLowerCase();
-    var rowPkg = String(gdata[i][2] || '').trim();
-    var status = String(gdata[i][3] || '').trim();
+    var rowEmail = String(gdata[i][g.email] || '').trim().toLowerCase();
+    var rowPkg = String(gdata[i][g.pkg] || '').trim();
+    var status = String(gdata[i][g.status] || '').trim();
+    var approve = String(gdata[i][g.approve] || '').trim();
 
     if (
+      approve === 'Tặng' &&
       rowEmail === emailNorm
+      && giftPhone_(gdata[i][g.phone]) === phoneNorm
       && rowPkg === pkgNorm
       && status !== 'Đã dùng'
     ) {
@@ -826,13 +873,70 @@ function claimFreeGift(data) {
     );
   }
 
-  giftSheet.getRange(giftRowIndex, 4).setValue('Đã dùng');
-  giftSheet.getRange(giftRowIndex, 5).setValue(new Date());
+  giftSheet.getRange(giftRowIndex, g.status + 1).setValue('Đã dùng');
+  giftSheet.getRange(giftRowIndex, g.date + 1).setValue(new Date());
 
   return {
     result: 'success',
     email: emailResult
   };
+}
+
+// Trình kích hoạt "Khi gửi biểu mẫu": chép người đăng ký từ form sang tab Tặng miễn phí.
+// Dòng mới luôn là "Không tặng"; chủ website chọn gói rồi chuyển sang "Tặng".
+function onGiftFormSubmit(e) {
+  var answers = e && e.namedValues;
+  if (!answers || !answers['Email nhận sách']) return;
+
+  function answer(title) {
+    var text = String((answers[title] || [])[0] || '').trim().slice(0, 200);
+    // Chặn nội dung bị Google Sheets hiểu thành công thức.
+    return /^[=+\-@']/.test(text) ? "'" + text : text;
+  }
+
+  var email = answer('Email nhận sách').toLowerCase();
+  if (!/^[^\s@']+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  try {
+    var sheet = getGiftSheet();
+    var data = sheet.getDataRange().getValues();
+    var c = giftCols_(data[0]);
+    var names = data[0].map(function (h) { return String(h || '').trim(); });
+    var row = -1;
+
+    for (var i = 1; i < data.length; i++) {
+      var rowEmail = String(data[i][c.email] || '').trim().toLowerCase();
+      var status = String(data[i][c.status] || '').trim();
+
+      // Đã có dòng đang chờ của email này: giữ nguyên lựa chọn của chủ website.
+      if (rowEmail === email && status !== 'Đã dùng') return;
+
+      var empty = !rowEmail
+        && !String(data[i][c.pkg] || '').trim()
+        && !String(data[i][names.indexOf('Tên khách hàng')] || '').trim();
+      if (row === -1 && empty) row = i + 1;
+    }
+
+    if (row === -1) row = data.length + 1;
+
+    function put(name, value) {
+      var idx = names.indexOf(name);
+      if (idx !== -1) sheet.getRange(row, idx + 1).setValue(value);
+    }
+
+    put('Tên khách hàng', answer('Họ và tên'));
+    put('Số điện thoại', answer('Số điện thoại / Zalo'));
+    put('Duyệt tặng', 'Không tặng');
+    put('Trạng thái', 'Chưa dùng');
+    put('Ghi chú', 'Đăng ký qua form ' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'));
+    put('Email', email);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ============================================================
