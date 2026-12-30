@@ -812,11 +812,12 @@ img:hover {
 .promo-bar__cta:hover { opacity: 0.85; }
 /* Badge % giảm trên card chính */
 .promo-badge {
-  position: absolute; top: 12px; left: 12px;
+  position: absolute; top: 12px; right: 12px;
   background: #C9491A; color: #fff; font-size: 13px; font-weight: 700;
   padding: 5px 12px; border-radius: 999px; z-index: 3;
   box-shadow: 0 2px 8px rgba(201,73,26,0.4);
 }
+[data-combo-old][hidden], [data-combo-saving][hidden] { display: none; }
 .price-card { position: relative; }
 /* Giá gạch động (khi có KM) — card chính */
 .price-old-dyn {
@@ -1101,19 +1102,19 @@ img:hover {
         <div class="icon">🌱</div>
         <h4>Nếu bạn mới bắt đầu với AI</h4>
         <p>Bắt đầu từ nền tảng để hiểu Claude Cowork hoạt động thế nào và cách giao việc cho AI.</p>
-        <span class="pick">→ Chọn Tập 1 — 119.000đ</span>
+        <span class="pick">→ Chọn Tập 1 — <span data-price="tap1">119.000đ</span></span>
       </a>
       <a href="#bang-gia" class="choose-card">
         <div class="icon">🚀</div>
         <h4>Nếu muốn học trọn lộ trình &amp; tiết kiệm</h4>
         <p>Học đầy đủ từ nền tảng đến tự động hóa và ứng dụng theo nghề, với mức giá tiết kiệm nhất.</p>
-        <span class="pick">→ Chọn Combo 3 tập — 399.000đ</span>
+        <span class="pick">→ Chọn Combo 3 tập — <span data-price="combo">399.000đ</span></span>
       </a>
       <a href="#bang-gia" class="choose-card">
         <div class="icon">📖</div>
         <h4>Nếu muốn bản tra cứu đầy đủ</h4>
         <p>Sở hữu toàn bộ nội dung trong một bản full edition liền mạch, dùng như cẩm nang tra cứu dài hạn.</p>
-        <span class="pick">→ Chọn Bản đầy đủ — 519.000đ</span>
+        <span class="pick">→ Chọn Bản đầy đủ — <span data-price="full">519.000đ</span></span>
       </a>
       <a href="#mua-le" class="choose-card">
         <div class="icon">🎯</div>
@@ -1192,10 +1193,9 @@ img:hover {
         <h3>Combo 3 tập Heyzine</h3>
         <p class="subtitle">Trọn lộ trình: Nền tảng → Tự động hóa → Thực chiến</p>
         <div class="price-block">
-          <span class="price-old">517.000đ</span>
-          <span class="price-old-dyn" style="display:none;"></span>
+          <span class="price-old" data-combo-old>517.000đ</span>
           <div><span class="price-now">399.000<span class="unit">đ</span></span></div>
-          <span class="price-save">Tiết kiệm 118.000đ</span>
+          <span class="price-save" data-combo-saving>Tiết kiệm <span data-price="saving">118.000đ</span> so với mua lẻ</span>
         </div>
         <ul>
           <li>Toàn bộ nội dung Tập 1 + Tập 2 + Tập 3</li>
@@ -1251,7 +1251,7 @@ img:hover {
         <a href="#dat-mua" class="btn btn--outline btn--block" data-pkg="tap3">Mua Tập 3</a>
       </div>
     </div>
-    <p class="single-note">💡 Nếu bạn dự định học đủ cả 3 tập, Combo 3 tập tiết kiệm hơn 118.000đ so với mua từng tập lẻ.</p>
+    <p class="single-note" data-combo-saving>💡 Nếu bạn dự định học đủ cả 3 tập, Combo 3 tập tiết kiệm hơn <span data-price="saving">118.000đ</span> so với mua từng tập lẻ.</p>
   </div>
 </section>
 
@@ -1521,7 +1521,7 @@ img:hover {
     <details class="faq-item"><summary>Tôi mua Tập 1 rồi nâng cấp lên Combo được không?</summary><p>Được. Bạn liên hệ tác giả để được hướng dẫn phương án nâng cấp phù hợp.</p></details>
     <details class="faq-item"><summary>Mua từng tập rồi sau muốn mua combo thì tính thế nào?</summary><p>Bạn liên hệ tác giả để được hỗ trợ phương án hợp lý theo phần đã mua.</p></details>
     <details class="faq-item"><summary>Nên mua Tập 1, Combo 3 tập hay Bản đầy đủ?</summary><p>Mới bắt đầu → Tập 1. Muốn học trọn lộ trình và tiết kiệm → Combo 3 tập. Muốn bản tra cứu đầy đủ trong một ebook → Bản đầy đủ.</p></details>
-    <details class="faq-item"><summary>Vì sao Combo 3 tập rẻ hơn mua từng tập lẻ?</summary><p>Combo là gói trọn bộ ưu đãi. Mua lẻ 3 tập là 517.000đ, còn Combo chỉ 399.000đ — tiết kiệm 118.000đ.</p></details>
+    <details class="faq-item" data-combo-saving><summary>Vì sao Combo 3 tập rẻ hơn mua từng tập lẻ?</summary><p>Combo là gói trọn bộ ưu đãi. Mua lẻ 3 tập là <span data-price="singles">517.000đ</span>, còn Combo chỉ <span data-price="combo">399.000đ</span> — tiết kiệm <span data-price="saving">118.000đ</span>.</p></details>
     <details class="faq-item"><summary>Bản đầy đủ khác gì Combo 3 tập?</summary><p>Bản đầy đủ là một ebook full edition liền mạch, dùng như cẩm nang tra cứu. Combo là 3 tập riêng theo lộ trình học.</p></details>
 
     <div class="faq-subhead">Về nội dung</div>
@@ -1660,7 +1660,7 @@ img:hover {
 <section class="section final-cta" id="final-cta">
   <div class="container">
     <h2>Sẵn sàng biến Claude Cowork thành đồng nghiệp số?</h2>
-    <p>Combo 3 tập — trọn lộ trình từ nền tảng đến tự động hóa, chỉ 399.000đ. Tiết kiệm 118.000đ so với mua lẻ.</p>
+    <p>Combo 3 tập — trọn lộ trình từ nền tảng đến tự động hóa, chỉ <span data-price="combo">399.000đ</span>. <span data-combo-saving>Tiết kiệm <span data-price="saving">118.000đ</span> so với mua lẻ.</span></p>
     <a href="#dat-mua" class="btn btn--primary btn--lg" data-pkg="combo">Đặt mua ngay</a>
   </div>
 </section>
@@ -1669,7 +1669,7 @@ img:hover {
 <div class="sticky-cta" id="stickyCta">
   <div class="sticky-cta__text">
     <strong>Combo 3 tập</strong>
-    <span><s>517.000đ</s> 399.000đ</span>
+    <span><s data-combo-old>517.000đ</s> <span data-price="combo">399.000đ</span></span>
   </div>
   <a href="#dat-mua" class="btn btn--primary" data-pkg="combo">Đặt mua ngay</a>
 </div>
@@ -2132,7 +2132,34 @@ function formatVND(n) {
   return Number(n).toLocaleString('vi-VN') + 'đ';
 }
 
+// Giá trong câu chữ, thanh mua mobile và mức tiết kiệm Combo — tính từ giá đang áp dụng
+function updatePriceText(promos) {
+  var price = {};
+  Object.keys(pkgMap).forEach(function (code) {
+    var promo = promos[pkgMap[code]];
+    // Giá gốc nằm ở cuối tên gói, VD "… — 119.000đ"
+    price[code] = promo ? Number(promo.salePrice) : Number(pkgMap[code].split('—')[1].replace(/\D/g, ''));
+  });
+  price.singles = price.tap1 + price.tap2 + price.tap3;
+  price.saving = price.singles - price.combo;
+
+  document.querySelectorAll('[data-price]').forEach(function (el) {
+    el.textContent = formatVND(price[el.getAttribute('data-price')]);
+  });
+  document.querySelectorAll('[data-combo-saving]').forEach(function (el) {
+    el.hidden = price.saving <= 0;
+  });
+  // Giá gạch ngang: Combo đang giảm → giá gốc Combo; không giảm → tổng giá mua lẻ
+  var comboPromo = promos[pkgMap.combo];
+  var comboOld = comboPromo ? comboPromo.originalPrice : price.singles;
+  document.querySelectorAll('[data-combo-old]').forEach(function (el) {
+    el.textContent = formatVND(comboOld);
+    el.hidden = comboOld <= price.combo;
+  });
+}
+
 function applyPromos(promos) {
+  updatePriceText(promos);
   var keys = Object.keys(promos);
   if (keys.length === 0) return;
 
@@ -2488,7 +2515,7 @@ window.addEventListener('scroll', function () {
 
 <style>
 /* === FAQ CHAT WIDGET === */
-#faqChatWidget{position:fixed;bottom:24px;right:24px;z-index:9999;font-family:var(--font-body)}
+#faqChatWidget{position:fixed;bottom:24px;right:24px;z-index:150;font-family:var(--font-body);transition:bottom .25s ease}
 #faqChatBtn{width:60px;height:60px;border-radius:50%;background:var(--c-accent);color:#fff;border:none;cursor:pointer;box-shadow:0 4px 16px rgba(232,93,38,0.35);display:flex;align-items:center;justify-content:center;transition:transform .2s,box-shadow .2s}
 #faqChatBtn:hover{transform:scale(1.08);box-shadow:0 6px 24px rgba(232,93,38,0.45)}
 
@@ -2530,6 +2557,11 @@ window.addEventListener('scroll', function () {
   #faqChatBox{width:calc(100vw - 32px);right:-8px;bottom:70px;max-height:70vh}
   #faqChatBtn{width:54px;height:54px}
   #faqChatWidget{bottom:16px;right:16px}
+}
+/* Thanh mua mobile đang hiện → đẩy nút chat lên trên để không che nút Đặt mua */
+@media(max-width:640px){
+  .sticky-cta.show ~ #faqChatWidget{bottom:96px}
+  .sticky-cta.show ~ #faqChatWidget #faqChatBox{max-height:calc(100vh - 190px)}
 }
 </style>
 
