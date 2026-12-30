@@ -2133,7 +2133,7 @@ function formatVND(n) {
 }
 
 // Giá trong câu chữ, thanh mua mobile và mức tiết kiệm Combo — tính từ giá đang áp dụng
-function updatePriceText(promos) {
+function getCurrentPrices(promos) {
   var price = {};
   Object.keys(pkgMap).forEach(function (code) {
     var promo = promos[pkgMap[code]];
@@ -2142,6 +2142,11 @@ function updatePriceText(promos) {
   });
   price.singles = price.tap1 + price.tap2 + price.tap3;
   price.saving = price.singles - price.combo;
+  return price;
+}
+
+function updatePriceText(promos) {
+  var price = getCurrentPrices(promos);
 
   document.querySelectorAll('[data-price]').forEach(function (el) {
     el.textContent = formatVND(price[el.getAttribute('data-price')]);
@@ -2470,8 +2475,8 @@ window.addEventListener('scroll', function () {
 
 
 <!-- ============================================================
-     FAQ CHAT WIDGET v1.0 — Chat bot tự động trả lời từ Google Sheet
-     Kết nối sheet FAQ_Bot qua Apps Script v11
+     FAQ CHAT WIDGET v1.0 — Chat bot tự động trả lời
+     Câu hỏi nằm trong assets/faq-data.js, giá lấy theo khuyến mãi đang chạy
      ============================================================ -->
 <div id="faqChatWidget">
   <!-- Nút chat nổi -->
@@ -2568,19 +2573,7 @@ window.addEventListener('scroll', function () {
 <script>
 /* === FAQ CHAT WIDGET LOGIC v1.0 === */
 (function(){
-  var faqData = [];
-  var faqLoaded = false;
   var chatOpen = false;
-
-  window.loadFaqData = function() {
-    if (faqLoaded) return;
-    fetch(SHEET_ENDPOINT + '?type=faq')
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        if (data && data.faq) { faqData = data.faq; faqLoaded = true; }
-      })
-      .catch(function(err){ console.log('FAQ load error:', err); });
-  };
 
   window.toggleFaqChat = function() {
     var box = document.getElementById('faqChatBox');
@@ -2592,7 +2585,6 @@ window.addEventListener('scroll', function () {
       box.classList.add('faq-show');
       iconOpen.style.display = 'none';
       iconClose.style.display = 'block';
-      loadFaqData();
       setTimeout(function(){ document.getElementById('faqInput').focus(); }, 300);
     } else {
       box.classList.remove('faq-show');
@@ -2622,34 +2614,48 @@ window.addEventListener('scroll', function () {
       removeTyping(typing);
       var match = findBestMatch(question);
       if (match) {
-        addMessage(match.answer, 'bot');
-        countQuestionHit(match.rowIndex);
+        addMessage(fillPrices(match.a), 'bot');
       } else {
         addMessage('Mình chưa có câu trả lời cho câu hỏi này. Bạn liên hệ trực tiếp để được hỗ trợ nhé:\n\n📱 Zalo: 0904667411\n📧 Email: nguyenquan140882@gmail.com', 'bot');
-        logUnansweredQuestion(question);
       }
     }, 600 + Math.random() * 400);
   };
 
+  // Bỏ dấu câu, thêm khoảng trắng hai đầu để so khớp trọn từ (tránh "app" khớp "apple")
+  function normalize(text) {
+    return ' ' + text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+  }
+  function stripAccents(text) {
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  }
+
   function findBestMatch(question) {
-    if (!faqData.length) return null;
-    var q = question.toLowerCase().replace(/[?.!,]/g, '');
+    var q = normalize(question);
+    if (!q.trim()) return null;
+    // Khách gõ không dấu → so khớp không dấu; gõ có dấu → giữ dấu để "giá" không lẫn với "giả"
+    var plain = stripAccents(q) === q;
+    var prepare = function (text) { return plain ? stripAccents(normalize(text)) : normalize(text); };
     var bestMatch = null;
     var bestScore = 0;
-    for (var i = 0; i < faqData.length; i++) {
-      var item = faqData[i];
-      var keywords = item.keywords.toLowerCase().split(',');
+    (window.CCAI_FAQ || []).forEach(function (item) {
       var score = 0;
-      for (var k = 0; k < keywords.length; k++) {
-        var kw = keywords[k].trim();
-        if (kw && q.indexOf(kw) !== -1) { score += kw.length; }
-      }
-      var origQ = item.question.toLowerCase().replace(/[?.!,]/g, '');
-      if (q === origQ) { score += 100; }
-      else if (q.indexOf(origQ) !== -1 || origQ.indexOf(q) !== -1) { score += 30; }
+      item.k.split(',').forEach(function (keyword) {
+        var kw = prepare(keyword);
+        if (kw.trim() && q.indexOf(kw) !== -1) score += kw.trim().length;
+      });
+      var origQ = prepare(item.q);
+      if (q === origQ) score += 100;
+      else if (q.indexOf(origQ) !== -1 || (q.trim().length >= 6 && origQ.indexOf(q) !== -1)) score += 30;
       if (score > bestScore) { bestScore = score; bestMatch = item; }
-    }
-    return bestScore >= 3 ? bestMatch : null;
+    });
+    return bestScore >= 2 ? bestMatch : null;
+  }
+
+  function fillPrices(text) {
+    var price = getCurrentPrices(window.CCAI_PROMOS || {});
+    return text
+      .replace(/\[\[(.*?)\]\]/g, price.saving > 0 ? '$1' : '')
+      .replace(/\{(\w+)\}/g, function (_, code) { return formatVND(price[code]); });
   }
 
   function addMessage(text, type) {
@@ -2658,7 +2664,7 @@ window.addEventListener('scroll', function () {
     msgDiv.className = 'faq-msg faq-' + type;
     var contentDiv = document.createElement('div');
     contentDiv.className = 'faq-msg-content';
-    contentDiv.innerHTML = text.replace(/\n/g, '<br>');
+    contentDiv.textContent = text; // CSS pre-wrap giữ xuống dòng
     msgDiv.appendChild(contentDiv);
     container.appendChild(msgDiv);
     container.scrollTop = container.scrollHeight;
@@ -2675,24 +2681,12 @@ window.addEventListener('scroll', function () {
   }
   function removeTyping(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
 
-  function logUnansweredQuestion(question) {
-    fetch(SHEET_ENDPOINT, {
-      method: 'POST', headers: {'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action: 'logQuestion', question: question })
-    }).catch(function(e){ console.log('Log question error:', e); });
-  }
-
-  function countQuestionHit(rowIndex) {
-    fetch(SHEET_ENDPOINT, {
-      method: 'POST', headers: {'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action: 'countQuestion', rowIndex: rowIndex })
-    }).catch(function(e){ console.log('Count error:', e); });
-  }
 })();
 </script>
 <!-- === HẾT FAQ CHAT WIDGET === -->
 
 
+<script src="assets/faq-data.js" defer></script>
 <script src="assets/page-views.js" defer></script>
 <script src="assets/free-campaign.js" defer></script>
 </body>
