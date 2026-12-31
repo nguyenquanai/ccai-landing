@@ -23,7 +23,7 @@ function sheet(rows) {
 
 function setup(...giftRows) {
   const gifts = [HEADERS.slice(), ...giftRows];
-  const leads = [['Email', 'Ghi chú']];
+  const leads = [['STT', 'Email', 'Nguồn (Source)', 'Ghi chú']];
   const sent = [];
   const context = vm.createContext({
     Date,
@@ -45,11 +45,12 @@ const claim = (api, phone) => api.claimFreeGift({ email: 'ban@example.com', phon
 
 test('email and phone must both match, however the number is written', () => {
   for (const typed of ['0912345678', '+84 912 345 678', '84.912.345.678', '+84 (0)912-345-678']) {
-    const { api, gifts, sent } = setup(row('0912345678'));
+    const { api, gifts, leads, sent } = setup(row('0912345678'));
     assert.equal(api.checkFreeGift('BAN@example.com', PKG, typed), true, typed);
     assert.equal(claim(api, typed), 'success');
     assert.equal(gifts[1][6], 'Đã dùng');
     assert.equal(sent.length, 1);
+    assert.deepEqual([...leads[1]].slice(0, 3), [1, 'ban@example.com', 'Tặng miễn phí - Người quen']);
     assert.equal(claim(api, typed), 'not_eligible');
   }
 });

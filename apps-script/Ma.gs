@@ -833,6 +833,7 @@ function claimFreeGift(data) {
     }
   }
 
+  setCol('STT', sheet.getLastRow());
   setCol('Họ và tên', data.fullname || '');
   setCol('Email', data.email || '');
   setCol('SĐT/Zalo', data.phone || '');
@@ -846,7 +847,7 @@ function claimFreeGift(data) {
     'Thời gian đăng ký',
     data.time ? parseClientTime(data.time) : new Date()
   );
-  setCol('Nguồn', 'Tặng miễn phí - Người quen');
+  setCol('Nguồn (Source)', 'Tặng miễn phí - Người quen');
   setCol('Ghi chú', 'GIFT: Tặng miễn phí — không thu tiền');
 
   sheet.appendRow(newRow);
