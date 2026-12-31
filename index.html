@@ -1640,6 +1640,7 @@ img:hover {
             <p id="paymentCKNote">📋 <strong>Nội dung chuyển khoản:</strong> <code id="payContentCopy">CCAI...</code> <button type="button" class="copy-btn" id="copyBtn" title="Copy nội dung CK">Sao chép</button></p>
             <p id="paymentTimingNote">⏱️ Quyền đọc Heyzine được cấp trong vòng <strong>24 giờ làm việc</strong> sau khi xác nhận thanh toán.</p>
             <p>📧 Quyền đọc gửi qua email: <strong id="payEmail">—</strong></p>
+            <p>Chưa thấy email? Bạn kiểm tra mục <strong>Spam</strong> và <strong>Quảng cáo</strong>, rồi bấm “Không phải spam”.</p>
             <div style="margin-top:12px;font-size:13px;color:var(--c-ink-soft);line-height:1.8">
               <p style="margin-bottom:4px">Nếu cần hỗ trợ, hãy liên hệ:</p>
               <p>📱 Zalo: <strong>0904667411</strong></p>
@@ -2060,7 +2061,7 @@ function submitAsGift(data, confirmBtn, originalText) {
     // Ẩn khối QR/ngân hàng + ghi chú nội dung CK — không cần thanh toán
     document.getElementById('paymentBodyBlock').style.display = 'none';
     document.getElementById('paymentCKNote').style.display = 'none';
-    document.getElementById('omSubtitle').textContent = 'Email cấp quyền đọc đã được gửi ngay tới hộp thư của bạn.';
+    document.getElementById('omSubtitle').textContent = 'Email cấp quyền đọc đang được gửi tới hộp thư của bạn.';
     document.getElementById('omThankYou').textContent = '🎁 Bạn đã được tặng miễn phí! Cảm ơn ' + name;
     document.getElementById('payEmail').textContent = data.email;
 

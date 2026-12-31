@@ -49,7 +49,7 @@ window.CCAI_FAQ = [
   { q: 'Thanh toán bằng cách nào?', k: 'thanh toán, chuyển khoản, trả tiền, bank, momo, zalopay, payment',
     a: 'Bạn chuyển khoản ngân hàng theo hướng dẫn trên trang đặt mua. Sau khi điền form, bạn sẽ thấy mã QR và thông tin chuyển khoản. Hệ thống sẽ tự động xác nhận khi nhận được tiền.' },
   { q: 'Khi thanh toán xong bao lâu nhận được quyền đọc?', k: 'bao lâu, thời gian, khi nào nhận, chờ đợi',
-    a: 'Sau khi hệ thống xác nhận thanh toán, quyền đọc sẽ được gửi qua email bạn đã đăng ký. Thường rất nhanh, tối đa trong vòng 24 giờ làm việc.' },
+    a: 'Sau khi hệ thống xác nhận thanh toán, quyền đọc sẽ được gửi qua email bạn đã đăng ký. Thường rất nhanh, tối đa trong vòng 24 giờ làm việc. Nếu chưa thấy, bạn kiểm tra cả mục Spam và Quảng cáo nhé.' },
   { q: 'Mua ở đâu?', k: 'mua ở đâu, đặt mua, link mua, website, trang web',
     a: 'Bạn bấm nút "Đặt mua ngay" trên trang này, chọn gói, điền thông tin và thanh toán là xong!' },
   { q: 'Sau khi mua thì nhận sách như thế nào?', k: 'nhận sách, quy trình, các bước, làm sao nhận',
